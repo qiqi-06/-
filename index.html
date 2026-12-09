@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>时政刷题</title>
+<style>
+.tabBtn { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; }
+.tabBtn.active { background: #87CEFA; color: #000; }
+.quizItem { margin: 0; padding:14px; border-radius:10px; background:#f7f9fc; }
+.answerBox { margin-top:10px; }
+.ansHidden { color: transparent; background:#ccc; border-radius:4px; padding:0 4px; }
+.ansShow { color:#222; background:transparent; }
+.correctMark { color:#28a745; font-weight:bold; }
+</style>
+</head>
+<body>
+<div id="politicWrap" style="padding:16px;max-width:900px;margin:0 auto;">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;">
+    <button id="tabBuilt" class="tabBtn active">📖 内置题库</button>
+    <button id="tabOnline" class="tabBtn">📡 在线时政</button>
+  </div>
+  <div id="msgBox" style="margin-bottom:12px;color:#444;"></div>
+  <div id="quizArea"></div>
+</div>
+
+<script>
+const builtList = [
+  {q:"中国式现代化是____的现代化",ans:"全体人民共同富裕",source:"内置"},
+  {q:"新发展理念：创新、协调、绿色、开放、____",ans:"共享",source:"内置"},
+  {q:"____是全过程人民民主的本质属性",ans:"人民当家作主",source:"内置"},
+  {q:"总体国家安全观以____为宗旨",ans:"人民安全",source:"内置"}
+];
+let curList = builtList;
+
+async function loadOnline(){
+  const path = "./news/news.json";
+  try{
+    const r = await fetch(path);
+    if(r.ok){
+      curList = await r.json();
+      document.getElementById("msgBox").innerText = `✅ 已加载 ${curList.length} 条：${path}`;
+      renderQuiz();
+      return;
+    }
+  }catch(e){}
+  document.getElementById("msgBox").innerText = "⚠️ 在线文件读取失败，使用内置题库";
+  curList = builtList;
+  renderQuiz();
+}
+
+function renderQuiz(){
+  const wrap = document.getElementById("quizArea");
+  wrap.innerHTML = "";
+  curList.forEach((it,idx)=>{
+    const div = document.createElement("div");
+    div.className = "quizItem";
+    div.innerHTML = `
+      <div>${idx+1}. ${it.q}</div>
+      <div class="answerBox">
+        答案：<span class="ansHidden">${it.ans}</span>
+        <button onclick="this.previousElementSibling.classList.toggle('ansShow')">显示/隐藏</button>
+      </div>
+      <div style="font-size:13px;color:#666;margin-top:6px;">来源：${it.source||"未知"}</div>
+    `;
+    wrap.appendChild(div);
+  })
+}
+
+document.getElementById("tabBuilt").onclick = ()=>{
+  document.querySelectorAll(".tabBtn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("tabBuilt").classList.add("active");
+  curList = builtList;
+  document.getElementById("msgBox").innerText = "📖 内置题库";
+  renderQuiz();
+};
+document.getElementById("tabOnline").onclick = async ()=>{
+  document.querySelectorAll(".tabBtn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("tabOnline").classList.add("active");
+  await loadOnline();
+};
+
+renderQuiz();
+</script>
+</body>
+</html>
