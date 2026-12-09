@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小汤上岸台</title>
+<style>
+.tabBtn { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; }
+.tabBtn.active { background: #87CEFA; color: #000; }
+.quizItem { margin: 14px 0; padding:14px;border-radius:10px;background:#f7f9fc; }
+.answerBox { margin-top:10px; }
+.ansHidden { color: transparent; background:#ccc; border-radius:4px; padding:0 4px; }
+.ansShow { color:#222; background:transparent; }
+.correctMark { color:#28a745; font-weight:bold; }
+</style>
+</head>
+<body>
+<div id="politicWrap" style="padding:16px;max-width:900px;margin:0 auto;">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;">
+    <button id="tabBuilt" class="tabBtn active">📚 内置题库</button>
+    <button id="tabOnline" class="tabBtn">📡 在线时政</button>
+    <button id="openSettingBtn" class="tabBtn">⚙️ 接口设置</button>
+  </div>
+
+  <div id="settingPanel" style="display:none;padding:12px;border:1px solid #ccc;border-radius:8px;margin-bottom:16px;">
+    <div style="margin-bottom:8px;">自定义代理地址（Cloudflare Worker）：</div>
+    <input id="proxyUrlInput" style="width:100%;padding:8px;box-sizing:border-box;" placeholder="https://xxx.workers.dev?url=RSS地址">
+    <button id="saveProxyBtn" style="margin-top:8px;">保存</button>
+    <div style="font-size:12px;color:#666;margin-top:6px;">留空优先读取 ./news/news.json</div>
+  </div>
+
+  <div id="statusText" style="margin:12px 0;color:#444;"></div>
+  <div id="quizList"></div>
+</div>
+
+<script>
+const CACHE_KEY = "politic_daily";
+const PROXY_KEY = "politic_proxy";
+const FINISHED_KEY = "politic_finish";
+const TODAY_KEY = "politic_date";
+
+const builtInList = [
+  { q: "我国坚持____为中心的发展思想。", ans: "人民", source: "内置题库" },
+  { q: "新发展理念是创新、协调、绿色、开放、____。", ans: "共享", source: "内置题库" },
+  { q: "高质量发展是全面建设社会主义现代化国家的____任务。", ans: "首要", source: "内置题库" },
+  { q: "中国式现代化，是中国共产党领导的____现代化。", ans: "社会主义", source: "内置题库" },
+  { q: "统筹发展和____，是我们党治国理政的一个重大原则。", ans: "安全", source: "内置题库" },
+  { q: "全面依法治国的总目标是建设中国特色社会主义法治体系、建设____。", ans: "社会主义法治国家", source: "内置题库" },
+  { q: "党的根本宗旨是____。", ans: "全心全意为人民服务", source: "内置题库" },
+  { q: "____是社会主义的本质要求。", ans: "共同富裕", source: "内置题库" },
+  { q: "全过程人民民主是社会主义民主政治的____属性。", ans: "本质", source: "内置题库" },
+  { q: "总体国家安全观以____为宗旨。", ans: "人民安全", source: "内置题库" }
+];
+
+let mode = "built";
+let quizData = [];
+let finishedSet = new Set();
+let proxyUrl = localStorage.getItem(PROXY_KEY) || "";
+
+function initPolitic() {
+  const now = new Date().toDateString();
+  if (localStorage.getItem(TODAY_KEY) !== now) {
+    localStorage.setItem(TODAY_KEY, now);
+    localStorage.removeItem(FINISHED_KEY);
+  }
+  const finishedRaw = localStorage.getItem(FINISHED_KEY) || "[]";
+  finishedSet = new Set(JSON.parse(finishedRaw));
+  document.getElementById("proxyUrlInput").value = proxyUrl;
+  bindEvent();
+  switchMode("built");
+}
+
+function bindEvent() {
+  document.getElementById("tabBuilt").onclick = () => switchMode("built");
+  document.getElementById("tabOnline").onclick = () => switchMode("online");
+  document.getElementById("openSettingBtn").onclick = () => {
+    const p = document.getElementById("settingPanel");
+    p.style.display = p.style.display === "none" ? "block" : "none";
+  };
+  document.getElementById("saveProxyBtn").onclick = () => {
+    proxyUrl = document.getElementById("proxyUrlInput").value.trim();
+    localStorage.setItem(PROXY_KEY, proxyUrl);
+    alert("代理地址已保存");
+  };
+}
+
+async function switchMode(newMode) {
+  mode = newMode;
+  document.querySelectorAll(".tabBtn").forEach(b => b.classList.remove("active"));
+  if (mode === "built") document.getElementById("tabBuilt").classList.add("active");
+  else document.getElementById("tabOnline").classList.add("active");
+
+  document.getElementById("statusText").textContent = "加载中...";
+  if (mode === "built") {
+    quizData = builtInList;
+    renderQuiz();
+    document.getElementById("statusText").textContent = "✅ 使用内置时政题库";
+    return;
+  }
+  try {
+    const res = await fetch("./news/news.json");
+    if (res.ok) {
+      const raw = await res.json();
+      quizData = normalizeQuiz(raw);
+      renderQuiz();
+      document.getElementById("statusText").textContent = "✅ 同源加载在线时政";
+      return;
+    }
+  } catch (e) {
+    console.log("同源 news.json 失败，尝试代理：", e);
+  }
+  if (proxyUrl) {
+    try {
+      const res = await fetch(proxyUrl);
+      if (res.ok) {
+        const raw = await res.json();
+        quizData = normalizeQuiz(raw);
+        renderQuiz();
+        document.getElementById("statusText").textContent = "✅ 通过代理加载时政";
+        return;
+      }
+    } catch (e) {
+      console.log("代理加载失败：", e);
+    }
+  }
+  quizData = builtInList;
+  renderQuiz();
+  document.getElementById("statusText").textContent = "⚠️ 在线源不可用，自动回退内置题库";
+}
+
+function normalizeQuiz(raw) {
+  const out = [];
+  const list = Array.isArray(raw) ? raw : raw.data || raw.items || [];
+  for (const item of list.slice(0, 10)) {
+    if (item.q && item.ans) {
+      out.push({ q: item.q, ans: item.ans, source: item.source || "在线抓取" });
+    }
+  }
+  return out.length ? out : builtInList;
+}
+
+function renderQuiz() {
+  const wrap = document.getElementById("quizList");
+  wrap.innerHTML = "";
+  quizData.forEach((item, idx) => {
+    const id = `${mode}-${idx}`;
+    const done = finishedSet.has(id);
+    const div = document.createElement("div");
+    div.className = "quizItem";
+    div.innerHTML = `
+      <div>${item.q}</div>
+      <div class="answerBox">
+        <span class="${done ? "ansShow correctMark" : "ansHidden"}" data-ans="${item.ans}">${item.ans}</span>
+        <button class="showAnsBtn" data-i="${idx}">显示答案</button>
+        <button class="checkBtn" data-i="${idx}">答对标记</button>
+        <button class="readBtn" data-i="${idx}">🔊 朗读</button>
+      </div>
+      <div style="font-size:12px;color:#777;margin-top:6px;">来源：${item.source}</div>
+    `;
+    wrap.appendChild(div);
+  });
+
+  document.querySelectorAll(".showAnsBtn").forEach(btn => {
+    btn.onclick = () => {
+      const span = btn.parentElement.querySelector("span");
+      span.className = "ansShow";
+    };
+  });
+  document.querySelectorAll(".checkBtn").forEach(btn => {
+    btn.onclick = () => {
+      const i = Number(btn.dataset.i);
+      const fid = `${mode}-${i}`;
+      finishedSet.add(fid);
+      saveFinished();
+      renderQuiz();
+      checkAllFinish();
+    };
+  });
+  document.querySelectorAll(".readBtn").forEach(btn => {
+    btn.onclick = () => {
+      const i = Number(btn.dataset.i);
+      const t = quizData[i].q + "答案：" + quizData[i].ans;
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = "zh-CN";
+      speechSynthesis.speak(u);
+    };
+  });
+}
+
+function saveFinished() {
+  localStorage.setItem(FINISHED_KEY, JSON.stringify([...finishedSet]));
+}
+
+function checkAllFinish() {
+  if (finishedSet.size >= quizData.length) {
+    alert("🎉 今日时政刷题完成，已计入打卡");
+  }
+}
+
+initPolitic();
+</script>
+</body>
+</html>
