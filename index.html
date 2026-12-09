@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>时政每日一练</title>
+<title>小汤上岸台 · 时政每日一练</title>
 <style>
   :root{
     --cream:#F8F4E6; --card:#FFFDF6; --ink:#3E3A33; --ink2:#6B6355;
@@ -66,7 +66,15 @@
   .fb.no{color:#A63E38}
   .quiz{padding:14px 2px 6px;border-bottom:1px dashed var(--line)}
   .quiz:last-child{border-bottom:none}
-  .meta{font-size:11.5px;color:#9A917F;margin-top:6px;display:flex;gap:9px;flex-wrap:wrap}
+  .meta{font-size:11.5px;color:#9A917F;margin-top:6px;display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .meta a.src{color:#3F86A8;text-decoration:none;border-bottom:1px dotted #B7D9E8;font-size:11.5px}
+  .meta a.src:hover{color:#25585C}
+  .srcitem{padding:11px 2px;border-bottom:1px dashed var(--line)}
+  .srcitem:last-child{border-bottom:none}
+  .srcitem .st{font-size:13.5px;line-height:1.75}
+  .srcitem .sm{font-size:11.5px;color:#9A917F;margin-top:5px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .srcitem a{color:#3F86A8;text-decoration:none;border-bottom:1px dotted #B7D9E8}
+  .srcitem a:hover{color:#25585C}
 
   .grid30{display:grid;grid-template-columns:repeat(15,1fr);gap:5px;margin:6px 0 12px}
   .grid30 i{aspect-ratio:1/1;border-radius:6px;background:#F1EEE0;display:block}
@@ -97,6 +105,8 @@
     .opt{font-size:13.5px;padding:9px 11px}
     .kpi b{font-size:17px}
     .grid30{grid-template-columns:repeat(10,1fr)}
+    input.fill, textarea{font-size:16px}
+    .pill{padding:9px 12px}
   }
 </style>
 </head>
@@ -128,6 +138,7 @@
     <button class="pill" id="mB">✏️ 填空</button>
     <button class="pill" id="shuffle">🎲 换一批</button>
     <button class="pill" id="online">📡 在线时政</button>
+    <button class="pill" id="srcList">🔗 原文</button>
   </div>
 
   <div class="stat"><span class="dot" id="dot"></span><span id="statText">准备中…</span></div>
@@ -135,6 +146,14 @@
   <div class="card" id="panelQuiz">
     <div class="prog"><i id="bar"></i></div>
     <div id="list"></div>
+  </div>
+
+  <div class="card hide" id="panelSrc">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+      <h2 class="sec">🔗 今日时政原文</h2>
+      <button class="btn" id="srcBack">返回练题</button>
+    </div>
+    <div id="srcListBox"></div>
   </div>
 
   <div class="card hide" id="panelWrong">
@@ -172,6 +191,7 @@
 (function(){
   'use strict';
 
+  /* ================== 题库 ================== */
   var BANK = [
     {q:'中国式现代化是____的现代化', a:'全体人民共同富裕', s:'内置'},
     {q:'新发展理念：创新、协调、绿色、开放、____', a:'共享', s:'内置'},
@@ -208,6 +228,7 @@
   var KEY = 'xiaotang_quiz_v3';
   var DAY_GOAL = 10;
 
+  /* ================== 工具 ================== */
   function pad(n){ return n < 10 ? '0' + n : '' + n; }
   function ymd(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
   var TODAY = ymd(new Date());
@@ -215,6 +236,10 @@
   function $(s){ return document.querySelector(s); }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function norm(t){ return String(t||'').replace(/[\s，。、；：""''（）()《》%％·,.;:!?！？]/g,'').toLowerCase(); }
+  function srcLink(item){
+    var href = item.u || ('https://www.bing.com/search?q=' + encodeURIComponent(String(item.a || '') + ' 政策 原文'));
+    return '<a class="src" href="' + esc(href) + '" target="_blank" rel="noopener">' + (item.u ? '原文 ↗' : '查原文 ↗') + '</a>';
+  }
   function hash(s){
     var h = 5381;
     for(var i=0;i<s.length;i++){ h = ((h << 5) + h + s.charCodeAt(i)) & 0x7fffffff; }
@@ -230,14 +255,15 @@
     $('#statText').textContent = text;
   }
 
+  /* ================== 状态 ================== */
   function blankState(){
     return {
       mode:'choice',
       proxy:'',
-      days:{},
-      wrong:[],
-      batchIdx:{},
-      cache:null
+      days:{},        // {日期: {done:{qid:1}, right:number}}
+      wrong:[],       // [{q,a,s,d}]
+      batchIdx:{},    // {日期: 第几批}
+      cache:null      // {date, items}
     };
   }
   function loadState(){
@@ -269,6 +295,7 @@
     return S.days[TODAY];
   }
 
+  /* ================== 抽题 ================== */
   function pool(){
     return onlinePool.length ? onlinePool.concat(BANK) : BANK.slice();
   }
@@ -299,7 +326,7 @@
         var i = q.indexOf(a);
         q = q.slice(0, i) + '____' + q.slice(i + a.length);
       }
-      return {q:q, a:a, s:it.s || '内置'};
+      return {q:q, a:a, s:it.s || '内置', u:it.u || ''};
     }).filter(function(x){ return x.a; });
     render();
   }
@@ -316,6 +343,7 @@
     return seededShuffle([item.a].concat(pick), seedOf() + item.a.length);
   }
 
+  /* ================== 渲染：练题 ================== */
   function render(){
     var box = $('#list');
     var rec = todayRec();
@@ -323,7 +351,7 @@
 
     batch.forEach(function(item, idx){
       var qid = hash(item.q);
-      var done = rec.done[qid];
+      var done = rec.done[qid];               // 'right' 或 选错的选项
       var el = document.createElement('div');
       el.className = 'quiz';
       var head = '<div class="q">' + (idx+1) + '. ' + esc(item.q).replace(/____/g,'<b>____</b>') + '</div>';
@@ -342,7 +370,7 @@
         el.innerHTML = head + '<div class="opts">' + html + '</div>' +
           '<div class="fb' + (done ? (done === 'right' ? ' ok' : ' no') : '') + '">' +
             (done ? (done === 'right' ? '✅ 答对了' : '❌ 正确答案：' + esc(item.a)) : '') + '</div>' +
-          '<div class="meta"><span>来源：' + esc(item.s) + '</span>' + (done ? '<span>已计入今日进度</span>' : '') + '</div>';
+          '<div class="meta"><span>来源：' + esc(item.s) + '</span>' + srcLink(item) + (done ? '<span>已计入今日进度</span>' : '') + '</div>';
       }else{
         var isRight = done === 'right';
         el.innerHTML = head +
@@ -354,7 +382,7 @@
           '</div>' +
           '<div class="fb' + (isRight ? ' ok' : (done ? ' no' : '')) + '">' +
             (isRight ? '✅ 答对了' : (done ? '❌ 上次答错了，再填一次试试' : '')) + '</div>' +
-          '<div class="meta"><span>来源：' + esc(item.s) + '</span>' + (isRight ? '<span>已计入今日进度</span>' : '') + '</div>';
+          '<div class="meta"><span>来源：' + esc(item.s) + '</span>' + srcLink(item) + (isRight ? '<span>已计入今日进度</span>' : '') + '</div>';
       }
       box.appendChild(el);
     });
@@ -420,7 +448,7 @@
   function addWrong(item, isWrong){
     if(!isWrong) return;
     if(S.wrong.some(function(w){ return w.q === item.q; })) return;
-    S.wrong.unshift({q:item.q, a:item.a, s:item.s, d:TODAY});
+    S.wrong.unshift({q:item.q, a:item.a, s:item.s, u:item.u || '', d:TODAY});
     if(S.wrong.length > 200) S.wrong.length = 200;
     save();
   }
@@ -437,6 +465,7 @@
     }catch(e){ toast('朗读失败'); }
   }
 
+  /* ================== 统计 ================== */
   function updateAll(){
     var rec = todayRec();
     var done = Object.keys(rec.done).length;
@@ -446,7 +475,7 @@
     $('#wCount').textContent = S.wrong.length ? '(' + S.wrong.length + ')' : '';
     $('#bar').style.width = Math.min(100, Math.round(done / DAY_GOAL * 100)) + '%';
     if(done >= DAY_GOAL) setStat('ok', '🎉 今日 ' + DAY_GOAL + ' 题完成，正确率 ' + Math.round(rec.right / done * 100) + '%，连续 ' + streak() + ' 天');
-    else setStat('ok', '继续加油：还差 ' + (DAY_GOAL - done) + ' 题（内置 ' + BANK.length + ' 题）');
+    else setStat('ok', '继续加油：还差 ' + (DAY_GOAL - done) + ' 题' + (onlinePool.length ? '（含在线题）' : '（内置 ' + BANK.length + ' 题）'));
   }
 
   function streak(){
@@ -457,13 +486,14 @@
       var r = S.days[key];
       var c = r ? Object.keys(r.done).length : 0;
       if(c >= DAY_GOAL){ n++; }
-      else if(key === TODAY){}
+      else if(key === TODAY){ /* 今天没完成，继续看昨天 */ }
       else break;
       d.setDate(d.getDate() - 1);
     }
     return n;
   }
 
+  /* ================== 错题本 ================== */
   function renderWrong(){
     var box = $('#wrongList');
     if(!S.wrong.length){
@@ -476,6 +506,7 @@
         '<div class="a">答案：' + esc(w.a) + '　<span style="color:#9A917F">' + esc(w.d || '') + '</span></div>' +
         '<div class="meta"><button class="btn" data-toggle="' + i + '">看答案</button>' +
         '<button class="btn" data-del="' + i + '">删掉</button>' +
+        srcLink(w) +
         '<span>来源：' + esc(w.s || '内置') + '</span></div>' +
       '</div>';
     }).join('');
@@ -494,6 +525,7 @@
     });
   }
 
+  /* ================== 我的 ================== */
   function renderMine(){
     var days = Object.keys(S.days).filter(function(k){ return Object.keys(S.days[k].done || {}).length; });
     var totalQ = 0, totalR = 0;
@@ -516,6 +548,7 @@
     g.innerHTML = html;
   }
 
+  /* ================== 在线时政 ================== */
   function fetchJSON(url){
     var p = fetch(url, {cache:'no-store'}).then(function(r){
       if(!r.ok) throw new Error('HTTP ' + r.status);
@@ -529,7 +562,8 @@
     if(!Array.isArray(list)) return [];
     return list.filter(function(x){ return x && (x.q || x.title) && (x.a || x.ans || x.answer); })
       .slice(0,10)
-      .map(function(x){ return {q:x.q || x.title, a:x.a || x.ans || x.answer, s:x.source || x.src || '在线'}; });
+      .map(function(x){ return {q:x.q || x.title, a:x.a || x.ans || x.answer, s:x.source || x.src || '在线',
+        u:x.url || x.link || x.u || x.href || ''}; });
   }
   function loadOnline(){
     if(location.protocol === 'file:'){
@@ -560,14 +594,40 @@
     next();
   }
 
+  /* ================== 原文列表 ================== */
+  function renderSrc(){
+    var box = $('#srcListBox');
+    var list = (onlinePool && onlinePool.length) ? onlinePool
+             : ((S.cache && S.cache.date === TODAY && Array.isArray(S.cache.items)) ? S.cache.items : []);
+    if(!list.length){
+      box.innerHTML = '<div class="empty">还没有在线时政 🐰<br>点「📡 在线时政」加载一次，或直接去官网看今天的头条</div>' +
+        '<div class="row" style="justify-content:center;padding-bottom:14px">' +
+        '<a class="btn" href="http://paper.people.com.cn/rmrb/" target="_blank" rel="noopener">人民日报</a>' +
+        '<a class="btn" href="https://news.southcn.com/" target="_blank" rel="noopener">南方网</a>' +
+        '<a class="btn" href="https://www.chinatax.gov.cn/" target="_blank" rel="noopener">税务总局</a></div>';
+      return;
+    }
+    box.innerHTML = list.map(function(it,i){
+      return '<div class="srcitem">' +
+        '<div class="st">' + (i+1) + '. ' + esc(it.q) + '</div>' +
+        '<div class="sm"><span>答案：' + esc(it.a) + '</span><span>来源：' + esc(it.s || '在线') + '</span>' +
+        (it.u ? '<a href="' + esc(it.u) + '" target="_blank" rel="noopener">打开原文 ↗</a>'
+              : '<span style="color:#EF7E77">这条没有原文地址</span>') +
+        '</div></div>';
+    }).join('');
+  }
+
+  /* ================== 视图切换 ================== */
   var view = 'quiz';
   function setView(v){
     view = v;
     document.querySelectorAll('[data-view]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-view') === v); });
     $('#panelQuiz').classList.toggle('hide', v !== 'quiz');
+    $('#panelSrc').classList.toggle('hide', v !== 'src');
     $('#panelWrong').classList.toggle('hide', v !== 'wrong');
     $('#panelMine').classList.toggle('hide', v !== 'mine');
-    $('#quizTools').style.display = v === 'quiz' ? '' : 'none';
+    $('#quizTools').style.display = (v === 'quiz' || v === 'src') ? '' : 'none';
+    if(v === 'src') renderSrc();
     if(v === 'wrong') renderWrong();
     if(v === 'mine') renderMine();
   }
@@ -575,6 +635,7 @@
     b.addEventListener('click', function(){ setView(b.getAttribute('data-view')); });
   });
 
+  /* ================== 交互 ================== */
   function setMode(m){
     mode = m; S.mode = m; save();
     $('#mA').classList.toggle('on', m === 'choice');
@@ -589,7 +650,16 @@
     save(); buildBatch(); toast('已换一批');
   });
   $('#online').addEventListener('click', loadOnline);
+  $('#srcList').addEventListener('click', function(){ setView('src'); });
+  $('#srcBack').addEventListener('click', function(){ setView('quiz'); });
 
+  $('#copyWrong').addEventListener('click', function(){
+    if(!S.wrong.length){ toast('错题本是空的'); return; }
+    var txt = '【错题本】共 ' + S.wrong.length + ' 题\n\n' + S.wrong.map(function(w,i){
+      return (i+1) + '. ' + w.q + '\n答案：' + w.a + '（' + (w.d || '') + '）';
+    }).join('\n\n');
+    copyText(txt);
+  });
   function copyText(txt){
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(txt).then(function(){ toast('已复制到剪贴板'); },
@@ -604,13 +674,6 @@
     catch(e){ toast('复制失败，请手动选择'); }
     document.body.removeChild(ta);
   }
-  $('#copyWrong').addEventListener('click', function(){
-    if(!S.wrong.length){ toast('错题本是空的'); return; }
-    var txt = '【错题本】共 ' + S.wrong.length + ' 题\n\n' + S.wrong.map(function(w,i){
-      return (i+1) + '. ' + w.q + '\n答案：' + w.a + '（' + (w.d || '') + '）';
-    }).join('\n\n');
-    copyText(txt);
-  });
   $('#clearWrong').addEventListener('click', function(){
     if(!S.wrong.length){ toast('已经是空的'); return; }
     if(confirm('确定清空错题本？清空后不可恢复')){ S.wrong = []; save(); renderWrong(); updateAll(); toast('错题本已清空'); }
@@ -623,7 +686,7 @@
       var blob = new Blob([data], {type:'application/json'});
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = '时政刷题备份-' + TODAY + '.json';
+      a.download = '小汤上岸台-备份-' + TODAY + '.json';
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       toast('已导出备份文件');
     }catch(e){ toast('已生成备份内容，请手动复制'); }
@@ -657,6 +720,7 @@
     toast('已重置');
   });
 
+  /* ================== 启动 ================== */
   $('#mA').classList.toggle('on', mode === 'choice');
   $('#mB').classList.toggle('on', mode === 'fill');
 
@@ -668,6 +732,7 @@
   }
   buildBatch();
   setView('quiz');
+  if(!(S.cache && S.cache.date === TODAY) && location.protocol !== 'file:') setTimeout(function(){ loadOnline(); }, 400);
 })();
 </script>
 </body>
