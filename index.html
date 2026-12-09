@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>小汤上岸台 · 时政每日一练</title>
+<title>时政每日一练</title>
 <style>
   :root{
     --cream:#F8F4E6; --card:#FFFDF6; --ink:#3E3A33; --ink2:#6B6355;
@@ -172,7 +172,6 @@
 (function(){
   'use strict';
 
-  /* ================== 题库 ================== */
   var BANK = [
     {q:'中国式现代化是____的现代化', a:'全体人民共同富裕', s:'内置'},
     {q:'新发展理念：创新、协调、绿色、开放、____', a:'共享', s:'内置'},
@@ -209,7 +208,6 @@
   var KEY = 'xiaotang_quiz_v3';
   var DAY_GOAL = 10;
 
-  /* ================== 工具 ================== */
   function pad(n){ return n < 10 ? '0' + n : '' + n; }
   function ymd(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
   var TODAY = ymd(new Date());
@@ -232,15 +230,14 @@
     $('#statText').textContent = text;
   }
 
-  /* ================== 状态 ================== */
   function blankState(){
     return {
       mode:'choice',
       proxy:'',
-      days:{},        // {日期: {done:{qid:1}, right:number}}
-      wrong:[],       // [{q,a,s,d}]
-      batchIdx:{},    // {日期: 第几批}
-      cache:null      // {date, items}
+      days:{},
+      wrong:[],
+      batchIdx:{},
+      cache:null
     };
   }
   function loadState(){
@@ -272,7 +269,6 @@
     return S.days[TODAY];
   }
 
-  /* ================== 抽题 ================== */
   function pool(){
     return onlinePool.length ? onlinePool.concat(BANK) : BANK.slice();
   }
@@ -320,7 +316,6 @@
     return seededShuffle([item.a].concat(pick), seedOf() + item.a.length);
   }
 
-  /* ================== 渲染：练题 ================== */
   function render(){
     var box = $('#list');
     var rec = todayRec();
@@ -328,7 +323,7 @@
 
     batch.forEach(function(item, idx){
       var qid = hash(item.q);
-      var done = rec.done[qid];               // 'right' 或 选错的选项
+      var done = rec.done[qid];
       var el = document.createElement('div');
       el.className = 'quiz';
       var head = '<div class="q">' + (idx+1) + '. ' + esc(item.q).replace(/____/g,'<b>____</b>') + '</div>';
@@ -442,7 +437,6 @@
     }catch(e){ toast('朗读失败'); }
   }
 
-  /* ================== 统计 ================== */
   function updateAll(){
     var rec = todayRec();
     var done = Object.keys(rec.done).length;
@@ -452,7 +446,7 @@
     $('#wCount').textContent = S.wrong.length ? '(' + S.wrong.length + ')' : '';
     $('#bar').style.width = Math.min(100, Math.round(done / DAY_GOAL * 100)) + '%';
     if(done >= DAY_GOAL) setStat('ok', '🎉 今日 ' + DAY_GOAL + ' 题完成，正确率 ' + Math.round(rec.right / done * 100) + '%，连续 ' + streak() + ' 天');
-    else setStat('ok', '继续加油：还差 ' + (DAY_GOAL - done) + ' 题' + (onlinePool.length ? '（含在线题）' : '（内置 ' + BANK.length + ' 题）'));
+    else setStat('ok', '继续加油：还差 ' + (DAY_GOAL - done) + ' 题（内置 ' + BANK.length + ' 题）');
   }
 
   function streak(){
@@ -463,14 +457,13 @@
       var r = S.days[key];
       var c = r ? Object.keys(r.done).length : 0;
       if(c >= DAY_GOAL){ n++; }
-      else if(key === TODAY){ /* 今天没完成，继续看昨天 */ }
+      else if(key === TODAY){}
       else break;
       d.setDate(d.getDate() - 1);
     }
     return n;
   }
 
-  /* ================== 错题本 ================== */
   function renderWrong(){
     var box = $('#wrongList');
     if(!S.wrong.length){
@@ -501,7 +494,6 @@
     });
   }
 
-  /* ================== 我的 ================== */
   function renderMine(){
     var days = Object.keys(S.days).filter(function(k){ return Object.keys(S.days[k].done || {}).length; });
     var totalQ = 0, totalR = 0;
@@ -524,7 +516,6 @@
     g.innerHTML = html;
   }
 
-  /* ================== 在线时政 ================== */
   function fetchJSON(url){
     var p = fetch(url, {cache:'no-store'}).then(function(r){
       if(!r.ok) throw new Error('HTTP ' + r.status);
@@ -569,7 +560,6 @@
     next();
   }
 
-  /* ================== 视图切换 ================== */
   var view = 'quiz';
   function setView(v){
     view = v;
@@ -585,7 +575,6 @@
     b.addEventListener('click', function(){ setView(b.getAttribute('data-view')); });
   });
 
-  /* ================== 交互 ================== */
   function setMode(m){
     mode = m; S.mode = m; save();
     $('#mA').classList.toggle('on', m === 'choice');
@@ -601,13 +590,6 @@
   });
   $('#online').addEventListener('click', loadOnline);
 
-  $('#copyWrong').addEventListener('click', function(){
-    if(!S.wrong.length){ toast('错题本是空的'); return; }
-    var txt = '【错题本】共 ' + S.wrong.length + ' 题\n\n' + S.wrong.map(function(w,i){
-      return (i+1) + '. ' + w.q + '\n答案：' + w.a + '（' + (w.d || '') + '）';
-    }).join('\n\n');
-    copyText(txt);
-  });
   function copyText(txt){
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(txt).then(function(){ toast('已复制到剪贴板'); },
@@ -622,6 +604,13 @@
     catch(e){ toast('复制失败，请手动选择'); }
     document.body.removeChild(ta);
   }
+  $('#copyWrong').addEventListener('click', function(){
+    if(!S.wrong.length){ toast('错题本是空的'); return; }
+    var txt = '【错题本】共 ' + S.wrong.length + ' 题\n\n' + S.wrong.map(function(w,i){
+      return (i+1) + '. ' + w.q + '\n答案：' + w.a + '（' + (w.d || '') + '）';
+    }).join('\n\n');
+    copyText(txt);
+  });
   $('#clearWrong').addEventListener('click', function(){
     if(!S.wrong.length){ toast('已经是空的'); return; }
     if(confirm('确定清空错题本？清空后不可恢复')){ S.wrong = []; save(); renderWrong(); updateAll(); toast('错题本已清空'); }
@@ -634,7 +623,7 @@
       var blob = new Blob([data], {type:'application/json'});
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = '小汤上岸台-备份-' + TODAY + '.json';
+      a.download = '时政刷题备份-' + TODAY + '.json';
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       toast('已导出备份文件');
     }catch(e){ toast('已生成备份内容，请手动复制'); }
@@ -668,7 +657,6 @@
     toast('已重置');
   });
 
-  /* ================== 启动 ================== */
   $('#mA').classList.toggle('on', mode === 'choice');
   $('#mB').classList.toggle('on', mode === 'fill');
 
@@ -680,7 +668,6 @@
   }
   buildBatch();
   setView('quiz');
-  if(!(S.cache && S.cache.date === TODAY) && location.protocol !== 'file:') setTimeout(function(){ loadOnline(); }, 400);
 })();
 </script>
 </body>
