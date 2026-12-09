@@ -2,101 +2,686 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>时政刷题</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>小汤上岸台 · 时政每日一练</title>
 <style>
-.tabBtn { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; }
-.tabBtn.active { background: #87CEFA; color: #000; }
-.quizItem { margin: 0; padding:14px; border-radius:10px; background:#f7f9fc; }
-.answerBox { margin-top:10px; }
-.ansHidden { color: transparent; background:#ccc; border-radius:4px; padding:0 4px; }
-.ansShow { color:#222; background:transparent; }
-.correctMark { color:#28a745; font-weight:bold; }
+  :root{
+    --cream:#F8F4E6; --card:#FFFDF6; --ink:#3E3A33; --ink2:#6B6355;
+    --line:#EDE4CE; --mint:#5DC49B; --coral:#EF7E77; --sky:#8FD3F4; --sun:#F2C94C;
+    --r-lg:26px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;color:var(--ink);min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 10% 6%,#FDEFD8 0,transparent 42%),
+               radial-gradient(circle at 90% 4%,#E6F6EE 0,transparent 38%),var(--cream);}
+  .wrap{max-width:800px;margin:0 auto;padding:14px 13px 60px}
+  .hero{background:linear-gradient(135deg,#FDF3D6,#FBE6C6);border-radius:var(--r-lg);
+    padding:15px 17px;margin-bottom:11px;position:relative;overflow:hidden;
+    box-shadow:0 6px 20px rgba(190,160,90,.10);display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .hero h1{margin:0 0 3px;font-size:19px}
+  .hero p{margin:0;font-size:12.5px;color:var(--ink2);line-height:1.65}
+  .hero .bunny{font-size:26px;flex:0 0 auto}
+
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:11px}
+  .kpi{background:var(--card);border-radius:18px;padding:10px 8px;text-align:center;
+    box-shadow:0 3px 14px rgba(180,160,110,.08)}
+  .kpi b{display:block;font-size:19px;line-height:1.3}
+  .kpi span{font-size:11.5px;color:var(--ink2)}
+
+  .row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+  .pill{border:1px solid var(--line);background:#FFFDF6;color:var(--ink2);
+    border-radius:999px;padding:8px 13px;font-size:13px;cursor:pointer}
+  .pill.on{background:linear-gradient(135deg,#CFEAFB,#C7F0DF);color:#25585C;font-weight:600;border-color:transparent}
+  .stat{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink2);
+    margin:0 2px 10px;line-height:1.7}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--mint);flex:0 0 auto}
+  .dot.warn{background:var(--coral)}
+
+  .card{background:var(--card);border-radius:var(--r-lg);padding:15px 15px 8px;
+    box-shadow:0 4px 18px rgba(180,160,110,.09)}
+  .prog{height:9px;border-radius:999px;background:#F1EEE0;overflow:hidden;margin-bottom:12px}
+  .prog i{display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,#B8E0F6,#A8E6CF);transition:width .3s}
+
+  .q{font-size:15px;line-height:1.9;margin:0 0 11px}
+  .q b{color:var(--coral);letter-spacing:.05em}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+  .opt{text-align:left;border:1px solid var(--line);background:#FFFEF9;border-radius:15px;
+    padding:10px 13px;font-size:14px;line-height:1.6;cursor:pointer;color:var(--ink);transition:.15s}
+  .opt:hover{border-color:#CFEAFB;background:#FBFDFF}
+  .opt.right{border-color:#7FD6B4;background:#F1FBF6;color:#1F6B52;font-weight:600}
+  .opt.wrong{border-color:#F3B1AC;background:#FDF2F1;color:#A63E38}
+  .opt[disabled]{cursor:default}
+  input.fill{width:100%;border:1px solid var(--line);background:#FFFEF9;border-radius:999px;
+    padding:10px 15px;font-size:15px;outline:none;color:var(--ink);margin-bottom:8px}
+  input.fill:focus{border-color:#BFE4F2;box-shadow:0 0 0 3px rgba(143,211,244,.22)}
+  input.fill.ok{border-color:var(--mint);background:#F2FBF6}
+  .btn{border:1px solid var(--line);background:#F7F2E3;color:var(--ink2);
+    border-radius:999px;padding:8px 13px;font-size:12.5px;cursor:pointer}
+  .btn:active{transform:scale(.97)}
+  .btn.pri{background:linear-gradient(135deg,#CFEAFB,#C7F0DF);color:#25585C;border-color:transparent;font-weight:600}
+  .fb{font-size:12.5px;margin:8px 0 0;min-height:18px;line-height:1.65}
+  .fb.ok{color:#1F6B52}
+  .fb.no{color:#A63E38}
+  .quiz{padding:14px 2px 6px;border-bottom:1px dashed var(--line)}
+  .quiz:last-child{border-bottom:none}
+  .meta{font-size:11.5px;color:#9A917F;margin-top:6px;display:flex;gap:9px;flex-wrap:wrap}
+
+  .grid30{display:grid;grid-template-columns:repeat(15,1fr);gap:5px;margin:6px 0 12px}
+  .grid30 i{aspect-ratio:1/1;border-radius:6px;background:#F1EEE0;display:block}
+  .grid30 i.on{background:linear-gradient(135deg,#B8E0F6,#A8E6CF)}
+  .grid30 i.today{outline:2px solid #F7D794;outline-offset:1px}
+  .empty{text-align:center;color:#9A917F;font-size:13px;padding:26px 0 30px;line-height:1.9}
+  .wq{padding:12px 2px;border-bottom:1px dashed var(--line)}
+  .wq:last-child{border-bottom:none}
+  .wq .t{font-size:14px;line-height:1.8;margin-bottom:7px}
+  .wq .a{font-size:13px;color:#1F6B52;background:#F1FBF6;border-radius:10px;padding:7px 10px;display:none}
+  .wq.show .a{display:block}
+  textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:14px;
+    padding:10px 12px;font-size:13px;font-family:inherit;background:#FFFEF9;color:var(--ink)}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,14px);background:#3E3A33;
+    color:#FFFDF6;padding:9px 17px;border-radius:999px;font-size:13px;opacity:0;
+    pointer-events:none;transition:.25s;z-index:9;max-width:84vw;text-align:center}
+  .toast.on{opacity:.94;transform:translate(-50%,0)}
+  .hide{display:none !important}
+  h2.sec{margin:0 0 8px;font-size:15px}
+  @media (max-width:560px){
+    .opts{grid-template-columns:1fr}
+    .wrap{padding:12px 11px 52px}
+    .hero{border-radius:22px;padding:13px 14px}
+    .hero h1{font-size:17.5px}
+    .pill{padding:7px 10px;font-size:12.5px}
+    .card{border-radius:22px;padding:13px 12px 6px}
+    .q{font-size:14.5px}
+    .opt{font-size:13.5px;padding:9px 11px}
+    .kpi b{font-size:17px}
+    .grid30{grid-template-columns:repeat(10,1fr)}
+  }
 </style>
 </head>
 <body>
-<div id="politicWrap" style="padding:16px;max-width:900px;margin:0 auto;">
-  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;">
-    <button id="tabBuilt" class="tabBtn active">📖 内置题库</button>
-    <button id="tabOnline" class="tabBtn">📡 在线时政</button>
+<div class="wrap">
+
+  <div class="hero">
+    <div>
+      <h1>🧧 时政每日一练</h1>
+      <p id="heroSub">每天 10 题 · 答完自动打卡</p>
+    </div>
+    <div class="bunny">🐰</div>
   </div>
-  <div id="msgBox" style="margin-bottom:12px;color:#444;"></div>
-  <div id="quizArea"></div>
+
+  <div class="kpis">
+    <div class="kpi"><b id="kToday">0/10</b><span>今日进度</span></div>
+    <div class="kpi"><b id="kRate">—</b><span>今日正确率</span></div>
+    <div class="kpi"><b id="kStreak">0 天</b><span>连续打卡</span></div>
+  </div>
+
+  <div class="row">
+    <button class="pill on" data-view="quiz">📝 练题</button>
+    <button class="pill" data-view="wrong">📕 错题本 <span id="wCount"></span></button>
+    <button class="pill" data-view="mine">📊 我的</button>
+  </div>
+
+  <div class="row" id="quizTools">
+    <button class="pill on" id="mA">🔘 单选</button>
+    <button class="pill" id="mB">✏️ 填空</button>
+    <button class="pill" id="shuffle">🎲 换一批</button>
+    <button class="pill" id="online">📡 在线时政</button>
+  </div>
+
+  <div class="stat"><span class="dot" id="dot"></span><span id="statText">准备中…</span></div>
+
+  <div class="card" id="panelQuiz">
+    <div class="prog"><i id="bar"></i></div>
+    <div id="list"></div>
+  </div>
+
+  <div class="card hide" id="panelWrong">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+      <h2 class="sec">📕 错题本</h2>
+      <div style="display:flex;gap:7px">
+        <button class="btn" id="copyWrong">复制</button>
+        <button class="btn" id="clearWrong">清空</button>
+      </div>
+    </div>
+    <div id="wrongList"></div>
+  </div>
+
+  <div class="card hide" id="panelMine">
+    <h2 class="sec">📊 学习数据</h2>
+    <p style="font-size:13px;color:var(--ink2);line-height:1.9;margin:0 0 8px" id="mineText"></p>
+    <h2 class="sec" style="margin-top:14px">🗓 近 30 天打卡</h2>
+    <div class="grid30" id="grid30"></div>
+    <h2 class="sec" style="margin-top:6px">💾 备份与恢复</h2>
+    <p style="font-size:12.5px;color:var(--ink2);line-height:1.8;margin:0 0 8px">
+      换手机、清缓存前，点「导出备份」存一份；到新设备把内容粘进下面框里点「恢复」。
+    </p>
+    <div class="row">
+      <button class="btn" id="exportBtn">⬇️ 导出备份</button>
+      <button class="btn" id="importBtn">⬆️ 恢复备份</button>
+      <button class="btn" id="resetBtn">重置全部</button>
+    </div>
+    <textarea id="ioBox" placeholder="点「导出备份」后，这里会出现你的数据；恢复时把备份内容粘贴到这里，再点「恢复备份」。"></textarea>
+  </div>
+
 </div>
+<div class="toast" id="toast"></div>
 
 <script>
-const builtList = const builtList = [
-  {q:"中国式现代化是____的现代化",ans:"全体人民共同富裕",source:"内置"},
-  {q:"新发展理念：创新、协调、绿色、开放、____",ans:"共享",source:"内置"},
-  {q:"____是全过程人民民主的本质属性",ans:"人民当家作主",source:"内置"},
-  {q:"总体国家安全观以____为宗旨",ans:"人民安全",source:"内置"},
-  {q:"____是中国特色社会主义最本质的特征",ans:"中国共产党领导",source:"内置"},
-  {q:"全面依法治国的总目标是建设中国特色社会主义法治体系、____",ans:"建设社会主义法治国家",source:"内置"},
-  {q:"我国的根本政治制度是____",ans:"人民代表大会制度",source:"内置"},
-  {q:"高质量发展是全面建设社会主义现代化国家的____",ans:"首要任务",source:"内置"},
-  {q:"____是中国特色社会主义的本质要求和重要保障",ans:"全面依法治国",source:"内置"},
-  {q:"党的生命线和根本工作路线是____",ans:"群众路线",source:"内置"},
-  {q:"____是立党为公、执政为民的本质要求",ans:"为民造福",source:"内置"},
-  {q:"全面深化改革的总目标是完善和发展中国特色社会主义制度、____",ans:"推进国家治理体系和治理能力现代化",source:"内置"},
-  {q:"____是新时代我国社会的主要矛盾",ans:"人民日益增长的美好生活需要和不平衡不充分的发展之间的矛盾",source:"内置"},
-  {q:"____是社会主义的本质要求",ans:"解放和发展社会生产力",source:"内置"},
-  {q:"____是民族复兴的根基，社会稳定是国家强盛的前提",ans:"国家安全",source:"内置"},
-  {q:"____是第一生产力、人才是第一资源、创新是第一动力",ans:"科学技术",source:"内置"},
-  {q:"全面建设社会主义现代化国家，首要的就是____",ans:"坚持中国共产党领导",source:"内置"},
-  {q:"____是马克思主义的本质属性",ans:"人民性",source:"内置"},
-  {q:"____是当代中国马克思主义、二十一世纪马克思主义",ans:"习近平新时代中国特色社会主义思想",source:"内置"},
-  {q:"两个确立：确立____，确立习近平新时代中国特色社会主义思想的指导地位",ans:"习近平同志党中央的核心、全党的核心地位",source:"内置"}
-];
-let curList = builtList;
+(function(){
+  'use strict';
 
-async function loadOnline(){
-  const path = "./news/news.json";
-  try{
-    const r = await fetch(path);
-    if(r.ok){
-      curList = await r.json();
-      document.getElementById("msgBox").innerText = `✅ 已加载 ${curList.length} 条：${path}`;
-      renderQuiz();
+  /* ================== 题库 ================== */
+  var BANK = [
+    {q:'中国式现代化是____的现代化', a:'全体人民共同富裕', s:'内置'},
+    {q:'新发展理念：创新、协调、绿色、开放、____', a:'共享', s:'内置'},
+    {q:'____是全过程人民民主的本质属性', a:'人民当家作主', s:'内置'},
+    {q:'总体国家安全观以____为宗旨', a:'人民安全', s:'内置'},
+    {q:'____是中国特色社会主义最本质的特征', a:'中国共产党领导', s:'内置'},
+    {q:'全面依法治国的总目标是建设中国特色社会主义法治体系、____', a:'建设社会主义法治国家', s:'内置'},
+    {q:'我国的根本政治制度是____', a:'人民代表大会制度', s:'内置'},
+    {q:'高质量发展是全面建设社会主义现代化国家的____', a:'首要任务', s:'内置'},
+    {q:'____是中国特色社会主义的本质要求和重要保障', a:'全面依法治国', s:'内置'},
+    {q:'党的生命线和根本工作路线是____', a:'群众路线', s:'内置'},
+    {q:'____是立党为公、执政为民的本质要求', a:'为民造福', s:'内置'},
+    {q:'全面深化改革的总目标是完善和发展中国特色社会主义制度、____', a:'推进国家治理体系和治理能力现代化', s:'内置'},
+    {q:'新时代我国社会的主要矛盾是____', a:'人民日益增长的美好生活需要和不平衡不充分的发展之间的矛盾', s:'内置'},
+    {q:'____是民族复兴的根基，社会稳定是国家强盛的前提', a:'国家安全', s:'内置'},
+    {q:'____是第一生产力、人才是第一资源、创新是第一动力', a:'科学技术', s:'内置'},
+    {q:'____是马克思主义的本质属性', a:'人民性', s:'内置'},
+    {q:'____是当代中国马克思主义、二十一世纪马克思主义', a:'习近平新时代中国特色社会主义思想', s:'内置'},
+    {q:'“两个确立”指确立____，确立习近平新时代中国特色社会主义思想的指导地位', a:'习近平同志党中央的核心、全党的核心地位', s:'内置'},
+    {q:'我国经济已由高速增长阶段转向____发展阶段', a:'高质量', s:'内置'},
+    {q:'乡村振兴的总要求是产业兴旺、生态宜居、乡风文明、治理有效、____', a:'生活富裕', s:'内置'},
+    {q:'“五位一体”总体布局是经济建设、政治建设、文化建设、社会建设、____', a:'生态文明建设', s:'内置'},
+    {q:'“四个全面”战略布局是全面建设社会主义现代化国家、全面深化改革、全面依法治国、____', a:'全面从严治党', s:'内置'},
+    {q:'我国的分配制度是____为主体、多种分配方式并存', a:'按劳分配', s:'内置'},
+    {q:'建设现代化经济体系，必须把发展经济的着力点放在____上', a:'实体经济', s:'内置'},
+    {q:'共同富裕是社会主义的本质要求，是中国式现代化的____', a:'重要特征', s:'内置'},
+    {q:'第二个百年奋斗目标是全面建成____', a:'社会主义现代化强国', s:'内置'},
+    {q:'党执政后的最大危险是____', a:'脱离群众', s:'内置'},
+    {q:'发展全过程人民民主，必须坚持____、人民当家作主、依法治国有机统一', a:'党的领导', s:'内置'},
+    {q:'全面从严治党的核心是加强____', a:'党的领导', s:'内置'},
+    {q:'“一带一路”指丝绸之路经济带和21世纪____', a:'海上丝绸之路', s:'内置'}
+  ];
+
+  var KEY = 'xiaotang_quiz_v3';
+  var DAY_GOAL = 10;
+
+  /* ================== 工具 ================== */
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  function ymd(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+  var TODAY = ymd(new Date());
+
+  function $(s){ return document.querySelector(s); }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function norm(t){ return String(t||'').replace(/[\s，。、；：""''（）()《》%％·,.;:!?！？]/g,'').toLowerCase(); }
+  function hash(s){
+    var h = 5381;
+    for(var i=0;i<s.length;i++){ h = ((h << 5) + h + s.charCodeAt(i)) & 0x7fffffff; }
+    return 'q' + h;
+  }
+  var tTimer;
+  function toast(msg){
+    var t = $('#toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(tTimer); tTimer = setTimeout(function(){ t.classList.remove('on'); }, 1900);
+  }
+  function setStat(kind, text){
+    $('#dot').className = 'dot' + (kind === 'warn' ? ' warn' : '');
+    $('#statText').textContent = text;
+  }
+
+  /* ================== 状态 ================== */
+  function blankState(){
+    return {
+      mode:'choice',
+      proxy:'',
+      days:{},        // {日期: {done:{qid:1}, right:number}}
+      wrong:[],       // [{q,a,s,d}]
+      batchIdx:{},    // {日期: 第几批}
+      cache:null      // {date, items}
+    };
+  }
+  function loadState(){
+    try{
+      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if(!raw) return blankState();
+      var s = blankState();
+      s.mode = raw.mode === 'fill' ? 'fill' : 'choice';
+      s.proxy = raw.proxy || '';
+      s.days = raw.days || {};
+      s.wrong = Array.isArray(raw.wrong) ? raw.wrong : [];
+      s.batchIdx = raw.batchIdx || {};
+      s.cache = raw.cache || null;
+      return s;
+    }catch(e){ return blankState(); }
+  }
+  var S = loadState();
+  var mode = S.mode;
+  var batch = [];
+  var onlinePool = [];
+
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('本机存储已满，建议导出备份'); }
+  }
+  function todayRec(){
+    if(!S.days[TODAY]) S.days[TODAY] = {done:{}, right:0};
+    if(!S.days[TODAY].done) S.days[TODAY].done = {};
+    if(typeof S.days[TODAY].right !== 'number') S.days[TODAY].right = 0;
+    return S.days[TODAY];
+  }
+
+  /* ================== 抽题 ================== */
+  function pool(){
+    return onlinePool.length ? onlinePool.concat(BANK) : BANK.slice();
+  }
+  function rnd(seed){
+    var t = seed + 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function seededShuffle(arr, seed){
+    var a = arr.slice();
+    for(var i=a.length-1;i>0;i--){
+      var j = Math.floor(rnd(seed + i * 97) * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+  function seedOf(){
+    var base = TODAY.replace(/-/g,'');
+    var idx = S.batchIdx[TODAY] || 0;
+    return parseInt(base, 10) + idx * 7919;
+  }
+  function buildBatch(){
+    var all = pool();
+    batch = seededShuffle(all, seedOf()).slice(0, Math.min(DAY_GOAL, all.length)).map(function(it){
+      var q = it.q || '', a = it.a || it.ans || '';
+      if(a && q.indexOf('____') < 0 && q.indexOf(a) >= 0){
+        var i = q.indexOf(a);
+        q = q.slice(0, i) + '____' + q.slice(i + a.length);
+      }
+      return {q:q, a:a, s:it.s || '内置'};
+    }).filter(function(x){ return x.a; });
+    render();
+  }
+  function buildOptions(item){
+    var seen = {};
+    var ds = pool().map(function(x){ return x.a || x.ans || ''; }).filter(function(v){
+      var k = norm(v);
+      if(!k || k === norm(item.a) || seen[k]) return false;
+      seen[k] = 1; return true;
+    });
+    ds.sort(function(x,y){ return Math.abs(x.length-item.a.length) - Math.abs(y.length-item.a.length); });
+    var near = ds.slice(0,12);
+    var pick = seededShuffle(near.length >= 3 ? near : ds, seedOf() + item.q.length).slice(0,3);
+    return seededShuffle([item.a].concat(pick), seedOf() + item.a.length);
+  }
+
+  /* ================== 渲染：练题 ================== */
+  function render(){
+    var box = $('#list');
+    var rec = todayRec();
+    box.innerHTML = '';
+
+    batch.forEach(function(item, idx){
+      var qid = hash(item.q);
+      var done = rec.done[qid];               // 'right' 或 选错的选项
+      var el = document.createElement('div');
+      el.className = 'quiz';
+      var head = '<div class="q">' + (idx+1) + '. ' + esc(item.q).replace(/____/g,'<b>____</b>') + '</div>';
+
+      if(mode === 'choice'){
+        var opts = item._opts || (item._opts = buildOptions(item));
+        var html = opts.map(function(o,i){
+          var cls = 'opt';
+          if(done){
+            if(norm(o) === norm(item.a)) cls += ' right';
+            else if(done === norm(o)) cls += ' wrong';
+          }
+          return '<button class="' + cls + '" data-i="' + idx + '" data-o="' + esc(o) + '"' + (done ? ' disabled' : '') + '>' +
+                 String.fromCharCode(65+i) + '. ' + esc(o) + '</button>';
+        }).join('');
+        el.innerHTML = head + '<div class="opts">' + html + '</div>' +
+          '<div class="fb' + (done ? (done === 'right' ? ' ok' : ' no') : '') + '">' +
+            (done ? (done === 'right' ? '✅ 答对了' : '❌ 正确答案：' + esc(item.a)) : '') + '</div>' +
+          '<div class="meta"><span>来源：' + esc(item.s) + '</span>' + (done ? '<span>已计入今日进度</span>' : '') + '</div>';
+      }else{
+        var isRight = done === 'right';
+        el.innerHTML = head +
+          '<input class="fill' + (isRight ? ' ok' : '') + '" data-i="' + idx + '" placeholder="填出挖空的词" ' +
+            'autocomplete="off" spellcheck="false" value="' + (isRight ? esc(item.a) : '') + '">' +
+          '<div class="row" style="margin:0 0 2px">' +
+            '<button class="btn" data-show="' + idx + '">看答案</button>' +
+            '<button class="btn" data-say="' + idx + '">🔊 朗读</button>' +
+          '</div>' +
+          '<div class="fb' + (isRight ? ' ok' : (done ? ' no' : '')) + '">' +
+            (isRight ? '✅ 答对了' : (done ? '❌ 上次答错了，再填一次试试' : '')) + '</div>' +
+          '<div class="meta"><span>来源：' + esc(item.s) + '</span>' + (isRight ? '<span>已计入今日进度</span>' : '') + '</div>';
+      }
+      box.appendChild(el);
+    });
+
+    if(mode === 'choice'){
+      box.querySelectorAll('.opt').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var i = Number(btn.getAttribute('data-i'));
+          var qid = hash(batch[i].q);
+          if(todayRec().done[qid]) return;
+          var pick = btn.getAttribute('data-o');
+          var ok = norm(pick) === norm(batch[i].a);
+          answer(i, ok, ok ? 'right' : norm(pick));
+        });
+      });
+    }else{
+      box.querySelectorAll('input.fill').forEach(function(inp){
+        inp.addEventListener('input', function(){
+          var i = Number(inp.getAttribute('data-i'));
+          var item = batch[i];
+          var ok = norm(item.a) && norm(inp.value).indexOf(norm(item.a)) >= 0;
+          var rec = todayRec();
+          var qid = hash(item.q);
+          if(ok && rec.done[qid] !== 'right'){ rec.done[qid] = 'right'; rec.right++; }
+          if(!ok && rec.done[qid] === 'right'){ delete rec.done[qid]; rec.right = Math.max(0, rec.right - 1); }
+          inp.classList.toggle('ok', ok);
+          var fb = inp.closest('.quiz').querySelector('.fb');
+          if(fb){ fb.className = 'fb' + (ok ? ' ok' : ''); fb.textContent = ok ? '✅ 答对了' : ''; }
+          var mt = inp.closest('.quiz').querySelector('.meta');
+          if(mt && ok && mt.children.length < 2){
+            var sp = document.createElement('span'); sp.textContent = '已计入今日进度'; mt.appendChild(sp);
+          }
+          save(); updateAll();
+        });
+      });
+      box.querySelectorAll('[data-show]').forEach(function(b){
+        b.addEventListener('click', function(){
+          var i = Number(b.getAttribute('data-show'));
+          var inp = box.querySelector('input[data-i="' + i + '"]');
+          inp.value = batch[i].a;
+          inp.dispatchEvent(new Event('input'));
+        });
+      });
+      box.querySelectorAll('[data-say]').forEach(function(b){
+        b.addEventListener('click', function(){ speak(Number(b.getAttribute('data-say'))); });
+      });
+    }
+    updateAll();
+  }
+
+  function answer(idx, ok, marker){
+    var item = batch[idx];
+    var rec = todayRec();
+    var qid = hash(item.q);
+    if(rec.done[qid]) return;
+    rec.done[qid] = ok ? 'right' : marker;
+    if(ok) rec.right++;
+    addWrong(item, !ok);
+    save(); render();
+    toast(ok ? '✅ 答对了' : '记进错题本了，回头再练');
+  }
+
+  function addWrong(item, isWrong){
+    if(!isWrong) return;
+    if(S.wrong.some(function(w){ return w.q === item.q; })) return;
+    S.wrong.unshift({q:item.q, a:item.a, s:item.s, d:TODAY});
+    if(S.wrong.length > 200) S.wrong.length = 200;
+    save();
+  }
+
+  function speak(i){
+    var item = batch[i];
+    if(!item) return;
+    if(!('speechSynthesis' in window)){ toast('当前浏览器不支持朗读'); return; }
+    try{
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(item.q.replace(/____/g,'空') + '。答案：' + item.a);
+      u.lang = 'zh-CN'; u.rate = .95;
+      speechSynthesis.speak(u);
+    }catch(e){ toast('朗读失败'); }
+  }
+
+  /* ================== 统计 ================== */
+  function updateAll(){
+    var rec = todayRec();
+    var done = Object.keys(rec.done).length;
+    $('#kToday').textContent = done + '/' + DAY_GOAL;
+    $('#kRate').textContent = done ? Math.round(rec.right / done * 100) + '%' : '—';
+    $('#kStreak').textContent = streak() + ' 天';
+    $('#wCount').textContent = S.wrong.length ? '(' + S.wrong.length + ')' : '';
+    $('#bar').style.width = Math.min(100, Math.round(done / DAY_GOAL * 100)) + '%';
+    if(done >= DAY_GOAL) setStat('ok', '🎉 今日 ' + DAY_GOAL + ' 题完成，正确率 ' + Math.round(rec.right / done * 100) + '%，连续 ' + streak() + ' 天');
+    else setStat('ok', '继续加油：还差 ' + (DAY_GOAL - done) + ' 题' + (onlinePool.length ? '（含在线题）' : '（内置 ' + BANK.length + ' 题）'));
+  }
+
+  function streak(){
+    var n = 0;
+    var d = new Date();
+    for(var i=0;i<400;i++){
+      var key = ymd(d);
+      var r = S.days[key];
+      var c = r ? Object.keys(r.done).length : 0;
+      if(c >= DAY_GOAL){ n++; }
+      else if(key === TODAY){ /* 今天没完成，继续看昨天 */ }
+      else break;
+      d.setDate(d.getDate() - 1);
+    }
+    return n;
+  }
+
+  /* ================== 错题本 ================== */
+  function renderWrong(){
+    var box = $('#wrongList');
+    if(!S.wrong.length){
+      box.innerHTML = '<div class="empty">还没有错题 🐰<br>答错会自动收进来，考前专门刷这本</div>';
       return;
     }
-  }catch(e){}
-  document.getElementById("msgBox").innerText = "⚠️ 在线文件读取失败，使用内置题库";
-  curList = builtList;
-  renderQuiz();
-}
+    box.innerHTML = S.wrong.map(function(w,i){
+      return '<div class="wq" data-w="' + i + '">' +
+        '<div class="t">' + (i+1) + '. ' + esc(w.q).replace(/____/g,'<b style="color:#EF7E77">____</b>') + '</div>' +
+        '<div class="a">答案：' + esc(w.a) + '　<span style="color:#9A917F">' + esc(w.d || '') + '</span></div>' +
+        '<div class="meta"><button class="btn" data-toggle="' + i + '">看答案</button>' +
+        '<button class="btn" data-del="' + i + '">删掉</button>' +
+        '<span>来源：' + esc(w.s || '内置') + '</span></div>' +
+      '</div>';
+    }).join('');
+    box.querySelectorAll('[data-toggle]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var i = b.getAttribute('data-toggle');
+        box.querySelector('.wq[data-w="' + i + '"]').classList.toggle('show');
+      });
+    });
+    box.querySelectorAll('[data-del]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var i = Number(b.getAttribute('data-del'));
+        S.wrong.splice(i,1); save(); renderWrong(); updateAll();
+        toast('已从错题本移除');
+      });
+    });
+  }
 
-function renderQuiz(){
-  const wrap = document.getElementById("quizArea");
-  wrap.innerHTML = "";
-  curList.forEach((it,idx)=>{
-    const div = document.createElement("div");
-    div.className = "quizItem";
-    div.innerHTML = `
-      <div>${idx+1}. ${it.q}</div>
-      <div class="answerBox">
-        答案：<span class="ansHidden">${it.ans}</span>
-        <button onclick="this.previousElementSibling.classList.toggle('ansShow')">显示/隐藏</button>
-      </div>
-      <div style="font-size:13px;color:#666;margin-top:6px;">来源：${it.source||"未知"}</div>
-    `;
-    wrap.appendChild(div);
-  })
-}
+  /* ================== 我的 ================== */
+  function renderMine(){
+    var days = Object.keys(S.days).filter(function(k){ return Object.keys(S.days[k].done || {}).length; });
+    var totalQ = 0, totalR = 0;
+    days.forEach(function(k){
+      totalQ += Object.keys(S.days[k].done).length;
+      totalR += S.days[k].right || 0;
+    });
+    $('#mineText').innerHTML =
+      '累计学习 <b>' + days.length + '</b> 天，答题 <b>' + totalQ + '</b> 道，' +
+      '累计正确率 <b>' + (totalQ ? Math.round(totalR/totalQ*100) : 0) + '%</b>，' +
+      '连续打卡 <b>' + streak() + '</b> 天，错题 <b>' + S.wrong.length + '</b> 道。';
 
-document.getElementById("tabBuilt").onclick = ()=>{
-  document.querySelectorAll(".tabBtn").forEach(b=>b.classList.remove("active"));
-  document.getElementById("tabBuilt").classList.add("active");
-  curList = builtList;
-  document.getElementById("msgBox").innerText = "📖 内置题库";
-  renderQuiz();
-};
-document.getElementById("tabOnline").onclick = async ()=>{
-  document.querySelectorAll(".tabBtn").forEach(b=>b.classList.remove("active"));
-  document.getElementById("tabOnline").classList.add("active");
-  await loadOnline();
-};
+    var g = $('#grid30'), html = '';
+    for(var i=29;i>=0;i--){
+      var d = new Date(); d.setDate(d.getDate() - i);
+      var k = ymd(d);
+      var c = S.days[k] ? Object.keys(S.days[k].done).length : 0;
+      html += '<i class="' + (c >= DAY_GOAL ? 'on' : '') + (k === TODAY ? ' today' : '') + '" title="' + k + ' · ' + c + ' 题"></i>';
+    }
+    g.innerHTML = html;
+  }
 
-renderQuiz();
+  /* ================== 在线时政 ================== */
+  function fetchJSON(url){
+    var p = fetch(url, {cache:'no-store'}).then(function(r){
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+    var t = new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('timeout')); }, 6000); });
+    return Promise.race([p, t]);
+  }
+  function normalize(raw){
+    var list = Array.isArray(raw) ? raw : (raw.data || raw.items || raw.list || []);
+    if(!Array.isArray(list)) return [];
+    return list.filter(function(x){ return x && (x.q || x.title) && (x.a || x.ans || x.answer); })
+      .slice(0,10)
+      .map(function(x){ return {q:x.q || x.title, a:x.a || x.ans || x.answer, s:x.source || x.src || '在线'}; });
+  }
+  function loadOnline(){
+    if(location.protocol === 'file:'){
+      setStat('warn', '本地双击打开时读不到在线文件，部署到 GitHub Pages 后自动生效');
+      return;
+    }
+    var urls = ['./news/news.json', './新闻/news.json'];
+    setStat('warn', '正在读取在线时政…');
+    var i = 0;
+    function next(){
+      if(i >= urls.length){
+        onlinePool = [];
+        buildBatch();
+        setStat('warn', '⚠️ 在线文件没读到（可能还没生成），已用内置题库');
+        return;
+      }
+      var u = urls[i++];
+      fetchJSON(u).then(function(raw){
+        var list = normalize(raw);
+        if(!list.length) throw new Error('empty');
+        onlinePool = list;
+        S.cache = {date:TODAY, items:list}; save();
+        buildBatch();
+        setStat('ok', '✅ 已加载 ' + list.length + ' 条在线时政（' + u.replace('./','') + '）');
+        toast('在线时政已更新');
+      }).catch(function(){ next(); });
+    }
+    next();
+  }
+
+  /* ================== 视图切换 ================== */
+  var view = 'quiz';
+  function setView(v){
+    view = v;
+    document.querySelectorAll('[data-view]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-view') === v); });
+    $('#panelQuiz').classList.toggle('hide', v !== 'quiz');
+    $('#panelWrong').classList.toggle('hide', v !== 'wrong');
+    $('#panelMine').classList.toggle('hide', v !== 'mine');
+    $('#quizTools').style.display = v === 'quiz' ? '' : 'none';
+    if(v === 'wrong') renderWrong();
+    if(v === 'mine') renderMine();
+  }
+  document.querySelectorAll('[data-view]').forEach(function(b){
+    b.addEventListener('click', function(){ setView(b.getAttribute('data-view')); });
+  });
+
+  /* ================== 交互 ================== */
+  function setMode(m){
+    mode = m; S.mode = m; save();
+    $('#mA').classList.toggle('on', m === 'choice');
+    $('#mB').classList.toggle('on', m === 'fill');
+    batch.forEach(function(x){ delete x._opts; });
+    render();
+  }
+  $('#mA').addEventListener('click', function(){ setMode('choice'); });
+  $('#mB').addEventListener('click', function(){ setMode('fill'); });
+  $('#shuffle').addEventListener('click', function(){
+    S.batchIdx[TODAY] = (S.batchIdx[TODAY] || 0) + 1;
+    save(); buildBatch(); toast('已换一批');
+  });
+  $('#online').addEventListener('click', loadOnline);
+
+  $('#copyWrong').addEventListener('click', function(){
+    if(!S.wrong.length){ toast('错题本是空的'); return; }
+    var txt = '【错题本】共 ' + S.wrong.length + ' 题\n\n' + S.wrong.map(function(w,i){
+      return (i+1) + '. ' + w.q + '\n答案：' + w.a + '（' + (w.d || '') + '）';
+    }).join('\n\n');
+    copyText(txt);
+  });
+  function copyText(txt){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast('已复制到剪贴板'); },
+        function(){ fallbackCopy(txt); });
+    }else fallbackCopy(txt);
+  }
+  function fallbackCopy(txt){
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('已复制到剪贴板'); }
+    catch(e){ toast('复制失败，请手动选择'); }
+    document.body.removeChild(ta);
+  }
+  $('#clearWrong').addEventListener('click', function(){
+    if(!S.wrong.length){ toast('已经是空的'); return; }
+    if(confirm('确定清空错题本？清空后不可恢复')){ S.wrong = []; save(); renderWrong(); updateAll(); toast('错题本已清空'); }
+  });
+
+  $('#exportBtn').addEventListener('click', function(){
+    var data = JSON.stringify(S, null, 2);
+    $('#ioBox').value = data;
+    try{
+      var blob = new Blob([data], {type:'application/json'});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '小汤上岸台-备份-' + TODAY + '.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      toast('已导出备份文件');
+    }catch(e){ toast('已生成备份内容，请手动复制'); }
+  });
+  $('#importBtn').addEventListener('click', function(){
+    var txt = ($('#ioBox').value || '').trim();
+    if(!txt){ toast('先把备份内容粘贴到下面的框里'); return; }
+    try{
+      var obj = JSON.parse(txt);
+      if(!obj || typeof obj !== 'object') throw new Error('bad');
+      S = {
+        mode: obj.mode === 'fill' ? 'fill' : 'choice',
+        proxy: obj.proxy || '',
+        days: obj.days || {},
+        wrong: Array.isArray(obj.wrong) ? obj.wrong : [],
+        batchIdx: obj.batchIdx || {},
+        cache: obj.cache || null
+      };
+      mode = S.mode; save();
+      $('#mA').classList.toggle('on', mode === 'choice');
+      $('#mB').classList.toggle('on', mode === 'fill');
+      buildBatch(); setView('quiz'); updateAll();
+      toast('恢复成功');
+    }catch(e){ toast('内容不是有效备份，检查是否复制完整'); }
+  });
+  $('#resetBtn').addEventListener('click', function(){
+    if(!confirm('重置会清空进度、错题本和设置，确定？')) return;
+    S = blankState(); save(); mode = 'choice';
+    $('#mA').classList.add('on'); $('#mB').classList.remove('on');
+    buildBatch(); setView('quiz'); updateAll();
+    toast('已重置');
+  });
+
+  /* ================== 启动 ================== */
+  $('#mA').classList.toggle('on', mode === 'choice');
+  $('#mB').classList.toggle('on', mode === 'fill');
+
+  if(S.cache && S.cache.date === TODAY && Array.isArray(S.cache.items) && S.cache.items.length){
+    onlinePool = S.cache.items;
+    setStat('ok', '今日在线时政已缓存 ' + onlinePool.length + ' 条（点📡可刷新）');
+  }else{
+    setStat('ok', '内置题库 ' + BANK.length + ' 题 · 每天随机 10 题，同一天不会变');
+  }
+  buildBatch();
+  setView('quiz');
+  if(!(S.cache && S.cache.date === TODAY) && location.protocol !== 'file:') setTimeout(function(){ loadOnline(); }, 400);
+})();
 </script>
 </body>
 </html>
